@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.12.35514.174 d17.12
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "tarkovRecoilMultiplier", "tarkovRecoilMultiplier\tarkovRecoilMultiplier.csproj", "{50476184-6297-4354-A8F3-4AFE7E56F462}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{50476184-6297-4354-A8F3-4AFE7E56F462}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{50476184-6297-4354-A8F3-4AFE7E56F462}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{50476184-6297-4354-A8F3-4AFE7E56F462}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{50476184-6297-4354-A8F3-4AFE7E56F462}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
