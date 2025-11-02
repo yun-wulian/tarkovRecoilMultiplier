@@ -5,7 +5,6 @@ using HarmonyLib;
 using System;
 using System.Reflection;
 using UnityEngine;
-using UnityEngine.Windows;
 
 namespace RecoilReducer
 {
@@ -15,6 +14,10 @@ namespace RecoilReducer
         public static ConfigEntry<float> RecoilMultiplier;
         public static string DebugInfo { get; set; } = "等待数据...";
 
+        // 存储原始强度值，避免重复应用倍率
+        public static readonly System.Collections.Generic.Dictionary<RecoilProcessBase, float> _originalIntensities =
+            new System.Collections.Generic.Dictionary<RecoilProcessBase, float>();
+
         private void Awake()
         {
             // 创建配置项
@@ -22,7 +25,7 @@ namespace RecoilReducer
                 "General",
                 "RecoilMultiplier",
                 0.25f,
-                "后坐力倍率（大于0）"
+                "后坐力倍率（0-1为减少，1为原版，大于1为增加）"
             );
 
             // 应用配置限制
@@ -33,79 +36,30 @@ namespace RecoilReducer
             // 应用Harmony补丁
             var harmony = new Harmony("com.yunwulian.recoilreducer");
             harmony.PatchAll();
-
-        }
-
-    }
-
-    // 第一个补丁：修改GetRecoil函数
-    [HarmonyPatch(typeof(RecoilProcessBase), "GetRecoil")]
-    class RecoilPatch
-    {
-        static void Postfix(ref Vector3 __result, bool useOffset)
-        {
-            try
-            {
-                float multiplier = RecoilReducer.RecoilMultiplier.Value;
-                Vector3 original = __result;
-
-                // 应用倍率
-                __result *= multiplier;
-
-            }
-            catch (Exception e)
-            {
-                RecoilReducer.DebugInfo = $"GetRecoil补丁错误: {e.Message}";
-            }
         }
     }
 
-    // 第二个补丁：修改镜头上跳函数
-    [HarmonyPatch(typeof(NewRotationRecoilProcess), "CalculateRecoil")]
-    class RotationRecoilPatch
+    [HarmonyPatch(typeof(RecoilProcessBase), "CalculateRecoil")]
+    class CalculateRecoilPatch
     {
-        static void Prefix(NewRotationRecoilProcess __instance, float deltaTime)
+        static void Prefix(RecoilProcessBase __instance, float deltaTime)
         {
-            try
-            {
-                // 存储原始值用于调试
-                Vector3 originalCurrent = __instance.Current;
-                Vector3 originalVelocity = __instance.Velocity;
-            }
-            catch (Exception e)
-            {
-                RecoilReducer.DebugInfo = $"CalculateRecoil前缀错误: {e.Message}";
-            }
-        }
+            float multiplier = RecoilReducer.RecoilMultiplier.Value;
 
-        static void Postfix(NewRotationRecoilProcess __instance)
-        {
-            try
+            // 如果这是第一次处理这个实例，记录原始强度
+            if (!RecoilReducer._originalIntensities.ContainsKey(__instance)||__instance.NeedUpdate)
             {
-                float multiplier = RecoilReducer.RecoilMultiplier.Value;
-
-                // 应用倍率到关键变量
-                // 修改Current值 - 这是直接影响镜头上跳的变量
-                Vector3 originalCurrent = __instance.Current;
-                __instance.Current *= multiplier;
-
-                // 同时修改Velocity以确保运动连贯性
-                Vector3 originalVelocity = __instance.Velocity;
-                __instance.Velocity *= multiplier;
-
-                // 如果需要，也可以修改其他相关变量
-                // 例如PreviousCurrent以确保动画流畅
-                var previousCurrentField = AccessTools.Field(typeof(NewRotationRecoilProcess), "PreviousCurrent");
-                if (previousCurrentField != null)
-                {
-                    Vector3 previousCurrent = (Vector3)previousCurrentField.GetValue(__instance);
-                    previousCurrentField.SetValue(__instance, previousCurrent * multiplier);
-                }
+                RecoilReducer._originalIntensities[__instance] = __instance.Intensity;
             }
-            catch (Exception e)
-            {
-                RecoilReducer.DebugInfo = $"CalculateRecoil后缀错误: {e.Message}";
-            }
+
+            // 获取原始强度并应用当前倍率
+            float originalIntensity = RecoilReducer._originalIntensities[__instance];
+            __instance.Intensity = originalIntensity * multiplier;
+
+            // 更新调试信息
+            RecoilReducer.DebugInfo = $"倍率: {multiplier}\n" +
+                                     $"原始强度: {originalIntensity}\n" +
+                                     $"当前强度: {__instance.Intensity}";
         }
     }
 }
